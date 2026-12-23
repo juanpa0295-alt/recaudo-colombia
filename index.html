@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El recaudo tributario en Colombia, 1970-2025</title>
+<meta name="description" content="El impuesto de renta en Colombia también responde a la economía del año anterior. Datos de la DIAN y el Banco Mundial, con fórmulas y código en R.">
+<meta name="author" content="Juan Pablo Ospina Correa">
+<meta property="og:title" content="El recaudo tributario en Colombia, 1970-2025">
+<meta property="og:description" content="El impuesto de renta en Colombia también responde a la economía del año anterior. Datos de la DIAN y el Banco Mundial, con fórmulas y código en R.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://juanpa0295-alt.github.io/recaudo-colombia/">
+<meta property="og:image" content="https://juanpa0295-alt.github.io/recaudo-colombia/figuras/figura2.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;700;800&family=IBM+Plex+Mono&family=Source+Serif+4:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+:root{--tinta:#1b1b1b;--verde:#1e7a4c;--linea:#d6d6d6}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--tinta);font:18px/1.62 "Source Serif 4",Georgia,serif}
+header{background:#ffc72c;padding:56px 16px 36px}
+header>div{max-width:688px;margin:0 auto}main{max-width:720px;margin:0 auto}
+main{padding:12px 16px 72px}
+h1,h2,h3,th,td,.meta,.enlaces,figcaption{font-family:Archivo,Arial,sans-serif}
+h1{font-size:clamp(34px,6vw,52px);line-height:1.04;letter-spacing:-.02em;margin:0 0 18px;font-weight:800;text-wrap:balance}
+h2{font-size:26px;line-height:1.2;margin:52px 0 12px;font-weight:800}
+h3{font-size:19px;margin:32px 0 8px;font-weight:700}
+.meta{margin:0;font-size:17px;line-height:1.45}
+.enlaces{margin:18px 0 0;font-size:16px;font-weight:700;display:flex;gap:20px;flex-wrap:wrap}
+.enlaces a{color:var(--tinta)}
+a{color:#17603b;text-underline-offset:3px;overflow-wrap:anywhere}
+figure{margin:28px 0}img{width:100%;height:auto;display:block}
+figcaption{font-size:15px;color:#555;margin-top:8px}
+.tabla{overflow-x:auto;margin:22px 0}
+table{border-collapse:collapse;width:100%;font-size:15.5px;line-height:1.4}
+th,td{text-align:left;padding:9px 10px 9px 0;border-bottom:1px solid var(--linea);vertical-align:top}
+th{border-bottom:2px solid var(--tinta)}
+math[display=block]{display:block;margin:22px 0;font-size:1.12em;overflow-x:auto;overflow-y:hidden;padding:4px 0}
+pre{background:#f4f4f1;padding:16px;overflow-x:auto;font:13.5px/1.5 "IBM Plex Mono",Consolas,monospace}
+p code,li code{font:.86em "IBM Plex Mono",Consolas,monospace;background:#f4f4f1;padding:1px 4px}
+@media print{body{font-size:11pt}header{padding:28px 24px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.enlaces{display:none}figure,.tabla,math{break-inside:avoid}h2,h3{break-after:avoid}pre{white-space:pre-wrap;font-size:8.5pt}h2{margin-top:30px}main{padding-bottom:0}}
+@page{margin:18mm 16mm}
+</style>
+</head>
+<body>
+<header><div>
+<h1>El recaudo tributario en Colombia, 1970-2025</h1>
+<p class="meta"><strong>Juan Pablo Ospina Correa</strong><br>Estudiante de Economía, Universidad de Antioquia<br>22 de diciembre de 2026</p>
+<p class="enlaces"><a href="recaudo-colombia.pdf">Descargar PDF</a><a href="replica.R">Código en R</a><a href="https://github.com/juanpa0295-alt/recaudo-colombia">Repositorio</a></p>
+</div></header>
+<main>
+<h2 id="resumen">Resumen</h2>
+<p>El recaudo del impuesto de renta en Colombia no solo refleja la
+economía del mismo año: también refleja la <strong>del año
+anterior</strong>. El del IVA responde únicamente a la <strong>del mismo
+año</strong>. Entre 2002 y 2025, cada punto de crecimiento del PIB se
+asoció con 1,29 puntos más de recaudo de renta al año siguiente
+(intervalo del 95%: 0,55 a 2,03). En el IVA ese efecto rezagado no se
+distingue de cero.</p>
+<p>Este rezago ayuda a leer dos episodios: la caída de 2010, posterior a
+la crisis de 2009, y el récord de 2023, posterior a la bonanza
+minero-energética de 2022. El estudio usa datos públicos de la DIAN y
+del Banco Mundial, y publica el código completo para que cualquiera lo
+repita.</p>
+<p><strong>Palabras clave:</strong> recaudo tributario, impuesto de
+renta, IVA, Colombia, cambio estructural. <strong>Clasificación
+JEL:</strong> H20, H24, H25, E62.</p>
+<h2 id="pregunta">1. Pregunta</h2>
+<p>¿El recaudo de cada impuesto responde a la economía al mismo tiempo,
+o alguno llega tarde?</p>
+<p>La pregunta importa porque el gobierno planea su gasto con el recaudo
+que espera. Si un impuesto reacciona con un año de retraso, un buen
+recaudo puede reflejar una bonanza que ya terminó.</p>
+<p>Hay una razón para esperar ese rezago. Buena parte del impuesto de
+renta se declara y se paga al año siguiente de obtener las ganancias. El
+IVA, en cambio, se causa con cada compra.</p>
+<p>La relación entre recaudo y PIB se conoce en la literatura como
+<em>buoyancy</em> tributaria. <a
+href="https://www.imf.org/en/Publications/WP/Issues/2017/01/20/How-Buoyant-is-the-Tax-System-New-Evidence-from-a-Large-Heterogeneous-Panel-44551">Dudine
+y Jalles (2017)</a> la estiman para 107 países entre 1980 y 2014, y
+distinguen el efecto de corto y de largo plazo.</p>
+<h2 id="datos">2. Datos</h2>
+<p>Todas las fuentes son públicas y gratuitas. Los archivos se
+consultaron el 21 y 22 de diciembre de 2026.</p>
+<div class="tabla"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Variable</th>
+<th>Fuente</th>
+<th>Periodo</th>
+<th>Unidad</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Recaudo bruto anual por impuesto</td>
+<td><a
+href="https://www.dian.gov.co/dian/cifras/Paginas/EstadisticasRecaudo.aspx">DIAN,
+Estadísticas de recaudo</a></td>
+<td>1970-2025</td>
+<td>Millones de pesos corrientes</td>
+</tr>
+<tr class="even">
+<td>PIB nominal</td>
+<td><a
+href="https://api.worldbank.org/v2/country/COL/indicator/NY.GDP.MKTP.CN?format=json&amp;per_page=100">Banco
+Mundial, NY.GDP.MKTP.CN</a></td>
+<td>1970-2025</td>
+<td>Pesos corrientes</td>
+</tr>
+<tr class="odd">
+<td>IPC total nacional</td>
+<td><a href="https://banrep.gov.co/es/print/pdf/node/50257">Banco de la
+República, con datos del DANE</a></td>
+<td>1970-2025</td>
+<td>Índice mensual</td>
+</tr>
+</tbody>
+</table></div>
+<p>Decisiones que afectan los resultados:</p>
+<ul>
+<li><strong>Recaudo bruto:</strong> incluye efectivo y papeles, sin
+compensaciones, según la nota del archivo de la DIAN.</li>
+<li><strong>2026 queda por fuera</strong>, porque el archivo solo llega
+hasta octubre.</li>
+<li><strong>Renta incluye el CREE</strong>, un impuesto sobre utilidades
+que existió por separado durante unos años.</li>
+<li><strong>IVA suma</strong> el interno y el cobrado en aduanas.</li>
+<li><strong>El PIB nominal salta 58,9% en 1990 y 37,6% en 2000</strong>,
+muy por encima de la inflación (29,1% y 9,2%). Se interpreta como un
+cambio en la medición, no como crecimiento. Por eso los modelos usan
+solo datos posteriores a 2000.</li>
+</ul>
+<p>Los datos se verificaron de tres formas. Los impuestos suman el total
+de la DIAN en todos los años. La inflación calculada para 2024 y 2025
+(5,20% y 5,10%) coincide con la oficial. El PIB de 2025 ($1.853,9
+billones) coincide con el que <a
+href="https://www.elcolombiano.com/negocios/cuanto-fue-el-pib-de-colombia-en-pesos-en-2025-EG33602701">reportó
+el DANE</a>.</p>
+<h2 id="método">3. Método</h2>
+<h3 id="crecimiento-de-cada-variable">Crecimiento de cada variable</h3>
+<p>Cada serie se convierte en crecimiento anual con diferencias de
+logaritmos. Esto evita comparar dos series que suben juntas por simple
+tendencia, lo que puede producir una relación falsa.</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>g</mi><mrow><mi>x</mi><mo>,</mo><mi>t</mi></mrow></msub><mo>=</mo><mn>100</mn><mo>⋅</mo><mrow><mo stretchy="true" form="prefix">[</mo><mo>ln</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mo>ln</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>x</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">g_{x,t} = 100 \cdot \left[ \ln(x_t) - \ln(x_{t-1}) \right] \qquad (1)</annotation></semantics></math></p>
+<h3 id="modelo-1-recaudo-total-y-pib">Modelo 1: recaudo total y PIB</h3>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>g</mi><mrow><mi>T</mi><mo>,</mo><mi>t</mi></mrow></msub><mo>=</mo><msub><mi>β</mi><mn>0</mn></msub><mo>+</mo><msub><mi>β</mi><mn>1</mn></msub><mspace width="0.167em"></mspace><msub><mi>g</mi><mrow><mi>Y</mi><mo>,</mo><mi>t</mi></mrow></msub><mo>+</mo><msub><mi>u</mi><mi>t</mi></msub><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">g_{T,t} = \beta_0 + \beta_1 \, g_{Y,t} + u_t \qquad (2)</annotation></semantics></math></p>
+<p>T es el recaudo total, Y es el PIB nominal y u es el error. El
+coeficiente β₁ indica cuántos puntos crece el recaudo, en promedio, por
+cada punto que crece el PIB.</p>
+<h3 id="modelo-2-el-rezago-impuesto-por-impuesto">Modelo 2: el rezago,
+impuesto por impuesto</h3>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>g</mi><mrow><mi>i</mi><mo>,</mo><mi>t</mi></mrow></msub><mo>=</mo><msub><mi>β</mi><mn>0</mn></msub><mo>+</mo><msub><mi>β</mi><mn>1</mn></msub><mspace width="0.167em"></mspace><msub><mi>g</mi><mrow><mi>Y</mi><mo>,</mo><mi>t</mi></mrow></msub><mo>+</mo><msub><mi>β</mi><mn>2</mn></msub><mspace width="0.167em"></mspace><msub><mi>g</mi><mrow><mi>Y</mi><mo>,</mo><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>+</mo><msub><mi>u</mi><mi>t</mi></msub><mo>,</mo><mspace width="2.0em"></mspace><mi>i</mi><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mtext mathvariant="normal">Renta</mtext><mo>,</mo><mspace width="0.167em"></mspace><mtext mathvariant="normal">IVA</mtext><mo stretchy="false" form="postfix">}</mo><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>3</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">g_{i,t} = \beta_0 + \beta_1 \, g_{Y,t} + \beta_2 \, g_{Y,t-1} + u_t, \qquad i \in \{\text{Renta},\, \text{IVA}\} \qquad (3)</annotation></semantics></math></p>
+<p>β₂ mide el efecto del PIB del año anterior. La hipótesis es que β₂ es
+positivo en renta y cercano a cero en IVA. Los modelos se estiman por
+mínimos cuadrados ordinarios (MCO).</p>
+<h3 id="test-de-chow">Test de Chow</h3>
+<p>El test de <a
+href="https://econometricsociety.org/publications/econometrica/1960/07/01/tests-equality-between-sets-coefficients-two-linear-regressions">Chow
+(1960)</a> pregunta si los coeficientes son iguales antes y después de
+un año dado. Compara los errores de un solo modelo con los de dos
+modelos separados.</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mo>=</mo><mfrac><mrow><mrow><mo stretchy="true" form="prefix">[</mo><mi>R</mi><mi>S</mi><msub><mi>S</mi><mi>R</mi></msub><mo>−</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>R</mi><mi>S</mi><msub><mi>S</mi><mn>1</mn></msub><mo>+</mo><mi>R</mi><mi>S</mi><msub><mi>S</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow><mi>/</mi><mi>k</mi></mrow><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>R</mi><mi>S</mi><msub><mi>S</mi><mn>1</mn></msub><mo>+</mo><mi>R</mi><mi>S</mi><msub><mi>S</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>n</mi><mo>−</mo><mn>2</mn><mi>k</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><mo>∼</mo><msub><mi>F</mi><mrow><mi>k</mi><mo>,</mo><mspace width="0.167em"></mspace><mi>n</mi><mo>−</mo><mn>2</mn><mi>k</mi></mrow></msub><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>4</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">F = \frac{\left[ RSS_R - (RSS_1 + RSS_2) \right] / k}{(RSS_1 + RSS_2) / (n - 2k)} \sim F_{k,\, n-2k} \qquad (4)</annotation></semantics></math></p>
+<p>RSS es la suma de residuos al cuadrado, k el número de coeficientes y
+n el de observaciones. Si F supera el valor crítico, se rechaza que los
+coeficientes sean iguales.</p>
+<h2 id="resultados">4. Resultados</h2>
+<h3 id="de-qué-impuestos-sale-el-recaudo">4.1 De qué impuestos sale el
+recaudo</h3>
+<p>El arancel pasó de 32,5% del recaudo en 1970 a 2,9% en 2025, mientras
+el IVA subió de 9,5% a 39,5%. La renta se movió entre 37,3% (1988) y
+52,8% (2023). Que el arancel pese menos no significa que recaude menos:
+en pesos de 2025 pasó de 4,7 a 8,6 billones.</p>
+<figure>
+<img src="figuras/figura1.png"
+alt="Figura 1. Participación de cada impuesto en el recaudo bruto, 1970-2025" />
+<figcaption aria-hidden="true">Figura 1. Participación de cada impuesto
+en el recaudo bruto, 1970-2025</figcaption>
+</figure>
+<h3 id="cuánto-pesa-el-recaudo-en-la-economía">4.2 Cuánto pesa el
+recaudo en la economía</h3>
+<p>Entre 2000 y 2025 el recaudo bruto subió de 9,3% a 15,9% del PIB, con
+un máximo de 17,6% en 2023. Antes de 2010 ganaba 0,50 puntos del PIB por
+año; desde 2010, 0,14.</p>
+<figure>
+<img src="figuras/figura2.png"
+alt="Figura 2. Recaudo bruto como porcentaje del PIB, 1970-2025" />
+<figcaption aria-hidden="true">Figura 2. Recaudo bruto como porcentaje
+del PIB, 1970-2025</figcaption>
+</figure>
+<h3 id="la-renta-llega-un-año-tarde">4.3 La renta llega un año
+tarde</h3>
+<p>El PIB del año anterior ayuda a explicar el recaudo de renta, pero no
+el de IVA.</p>
+<div class="tabla"><table>
+<thead>
+<tr class="header">
+<th>Efecto de 1 punto de crecimiento del PIB</th>
+<th>Renta</th>
+<th>IVA</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Mismo año (β₁)</td>
+<td>0,98 (p = 0,012)</td>
+<td>1,49 (p &lt; 0,001)</td>
+</tr>
+<tr class="even">
+<td>Año anterior (β₂)</td>
+<td><strong>1,29 (p = 0,002)</strong></td>
+<td>-0,21 (p = 0,361)</td>
+</tr>
+<tr class="odd">
+<td>R² ajustado</td>
+<td>0,47</td>
+<td>0,64</td>
+</tr>
+<tr class="even">
+<td>Observaciones</td>
+<td>24</td>
+<td>24</td>
+</tr>
+</tbody>
+</table></div>
+<figure>
+<img src="figuras/figura3.png"
+alt="Figura 3. Efecto del PIB del mismo año y del anterior sobre renta e IVA" />
+<figcaption aria-hidden="true">Figura 3. Efecto del PIB del mismo año y
+del anterior sobre renta e IVA</figcaption>
+</figure>
+<p>El resultado de renta resiste varias pruebas. β₂ sigue siendo
+significativo al 5% al quitar, uno por uno, 2010, 2012, 2020, 2021,
+2022, 2023 y 2024; al usar solo 2002-2019; y con errores estándar de
+Newey-West. La magnitud sí cambia, entre 0,96 y 2,04, así que el signo
+es más confiable que el número exacto.</p>
+<h3 id="dos-episodios-que-muestran-el-rezago">4.4 Dos episodios que
+muestran el rezago</h3>
+<p><strong>2010.</strong> El recaudo bajó de 13,7% a 12,9% del PIB, y la
+caída vino de la renta (de 6,1% a 5,2%). En su momento se atribuyó al <a
+href="https://accounter.co/noticias/actualidad/titulares/recaudo-de-impuestos-cae-ligeramente-en-enero-agosto">efecto
+de la crisis de 2009 sobre las utilidades</a>.</p>
+<p><strong>2023 y 2024.</strong> En 2023 el recaudo subió $50,5
+billones, de los cuales $44,0 billones fueron de renta. En 2024 bajó
+$12,1 billones y la renta cayó $19,6 billones. Hay dos explicaciones
+documentadas, y no se sabe cuánto pesó cada una:</p>
+<ul>
+<li><strong>Petróleo y carbón.</strong> El director de la DIAN <a
+href="https://www.larepublica.co/economia/impuesto-de-renta-recaudo-en-abril-12-8-billones-menos-que-el-mismo-mes-de-2023-3872941">atribuyó
+la caída de 2024</a> sobre todo a esos dos sectores, después de un 2022
+con <a
+href="https://www.portafolio.co/negocios/empresas/ecopetrol-le-dejo-al-pais-el-equivalente-a-dos-reformas-tributarias-579229">ingresos
+y utilidades históricos en Ecopetrol</a>.</li>
+<li><strong>Anticipos.</strong> Un decreto de febrero de 2023 elevó los
+anticipos de renta y <a
+href="https://www.infobae.com/colombia/2024/12/07/crisis-en-sectores-economicos-podria-seguir-hundiendo-las-metas-de-recaudo-fiscal-del-gobierno/">adelantó
+a 2023 recursos previstos para 2024</a>.</li>
+</ul>
+<h3 id="dos-resultados-que-matizan-la-historia">4.5 Dos resultados que
+matizan la historia</h3>
+<p><strong>No hay evidencia de que el recaudo crezca más rápido que el
+PIB.</strong> El coeficiente del modelo 1 es 1,29, pero su intervalo
+(0,78 a 1,81) incluye el 1.</p>
+<p><strong>La tendencia se frenó, pero 2010 no es una fecha
+única.</strong> El test de Chow no detecta un cambio en la relación
+entre recaudo y PIB (F = 0,77; p = 0,475). Sí lo detecta en la tendencia
+del recaudo como porcentaje del PIB (F = 9,40; p = 0,001). El
+estadístico es aún mayor con cortes entre 2004 y 2009, con máximo en
+2008.</p>
+<h2 id="límites">5. Límites</h2>
+<ul>
+<li><strong>Son pocos datos:</strong> 24 observaciones anuales. Los
+intervalos son amplios.</li>
+<li><strong>Es una asociación, no una prueba de causa.</strong> Los
+modelos no controlan por reformas tributarias, precios del petróleo ni
+cambios en los anticipos.</li>
+<li><strong>La hipótesis del rezago surgió al mirar los datos de 2010 y
+2023.</strong> Eso favorece encontrarla. Por eso se probó también sin
+esos años.</li>
+<li><strong>La prueba de tendencia usa niveles</strong>, donde los
+errores de un año suelen parecerse a los del anterior. Con errores de
+Newey-West el resultado se mantiene.</li>
+<li><strong>No es un documento revisado por pares.</strong> Los
+comentarios y correcciones son bienvenidos.</li>
+</ul>
+<h2 id="preguntas-para-futuras-investigaciones">6. Preguntas para
+futuras investigaciones</h2>
+<ol type="1">
+<li><strong>¿Cuánto pesan el petróleo y el carbón?</strong> Agregar el
+precio del Brent y del carbón, o el recaudo de renta por sector
+económico.</li>
+<li><strong>¿El rezago se ve trimestre a trimestre?</strong> Repetir el
+modelo con la serie mensual de la DIAN, que daría muchas más
+observaciones.</li>
+<li><strong>¿Qué efecto tuvo cada reforma?</strong> Incluir variables
+dicótomas por reforma tributaria y comparar antes y después.</li>
+<li><strong>¿Sirve para proyectar?</strong> Comparar las metas oficiales
+de recaudo con un pronóstico que use el PIB del año anterior.</li>
+<li><strong>¿A dónde va cada peso?</strong> Unir el recaudo con la
+ejecución del presupuesto y los contratos del SECOP.</li>
+</ol>
+<h2 id="cómo-repetir-este-estudio">7. Cómo repetir este estudio</h2>
+<p>El código descarga los datos, los limpia y reproduce los modelos y
+los test de Chow. Se necesita <a
+href="https://cran.r-project.org/">R</a> y conexión a internet.</p>
+<ol type="1">
+<li>Instalar los paquetes una sola vez:
+<code>install.packages(c("readxl", "dplyr", "stringr", "jsonlite"))</code>.</li>
+<li>Descargar <a
+href="https://juanpa0295-alt.github.io/recaudo-colombia/replica.R"><code>replica.R</code></a>,
+o copiar el código de abajo, y ejecutarlo. Los datos usados también
+están en el <a
+href="https://github.com/juanpa0295-alt/recaudo-colombia">repositorio</a>.</li>
+<li>Comparar con la sección 4. Si la DIAN o el Banco Mundial revisan sus
+series, los decimales pueden cambiar.</li>
+</ol>
+<pre class="r"><code>library(readxl); library(dplyr); library(stringr)
+dir.create(&quot;data&quot;, showWarnings = FALSE)
+
+# 1. Descarga (solo si los archivos no existen)
+zip_dian &lt;- &quot;data/recaudo_anual.zip&quot;
+if (!file.exists(zip_dian)) download.file(paste0(
+  &quot;https://www.dian.gov.co/dian/cifras/EstadisticasRecaudo/&quot;,
+  &quot;Recaudo-anual-por-tipo-de-impuesto-1970-2026.zip&quot;), zip_dian, mode = &quot;wb&quot;)
+unzip(zip_dian, exdir = &quot;data/recaudo_anual&quot;)
+excel &lt;- list.files(&quot;data/recaudo_anual&quot;, &quot;\\.xlsx?$&quot;, full.names = TRUE)[1]
+
+csv_pib &lt;- &quot;data/pib_banco_mundial.csv&quot;
+if (!file.exists(csv_pib)) {
+  api &lt;- jsonlite::fromJSON(paste0(&quot;https://api.worldbank.org/v2/country/COL/&quot;,
+    &quot;indicator/NY.GDP.MKTP.CN?format=json&amp;per_page=100&quot;))[[2]]
+  write.csv(na.omit(data.frame(anio = as.integer(api$date), pib = api$value)),
+            csv_pib, row.names = FALSE)
+}
+
+# 2. Limpieza. Columnas del Excel: 1 año, 3 renta, 6 IVA interno,
+#    16 CREE, 27 IVA externo, 30 total DIAN (millones de pesos)
+num &lt;- function(x) coalesce(suppressWarnings(as.numeric(x)), 0)
+crudo &lt;- read_excel(excel, col_names = FALSE)
+datos &lt;- tibble(texto = as.character(crudo[[1]]),
+                renta = num(crudo[[3]]) + num(crudo[[16]]),
+                iva   = num(crudo[[6]]) + num(crudo[[27]]),
+                total = num(crudo[[30]])) |&gt;
+  filter(str_detect(texto, &quot;^(19|20)\\d{2}&quot;), !str_detect(texto, &quot;p&quot;)) |&gt;
+  mutate(anio = as.integer(str_sub(texto, 1, 4))) |&gt;
+  inner_join(read.csv(csv_pib), by = &quot;anio&quot;) |&gt;
+  arrange(anio)
+
+# 3. Variables: % del PIB y crecimientos (ecuación 1)
+crec &lt;- function(x) 100 * (log(x) - lag(log(x)))
+datos &lt;- datos |&gt; mutate(pct_pib = 100 * total * 1e6 / pib,
+                         g_total = crec(total), g_renta = crec(renta),
+                         g_iva = crec(iva), g_pib = crec(pib),
+                         g_pib_1 = lag(g_pib))
+
+# 4. Modelos
+m1 &lt;- lm(g_total ~ g_pib, filter(datos, anio &gt;= 2001))            # ecuación 2
+m2 &lt;- lm(g_renta ~ g_pib + g_pib_1, filter(datos, anio &gt;= 2002))  # ecuación 3
+m3 &lt;- lm(g_iva   ~ g_pib + g_pib_1, filter(datos, anio &gt;= 2002))  # ecuación 3
+lapply(list(total = m1, renta = m2, iva = m3), summary)
+lapply(list(total = m1, renta = m2, iva = m3), confint)
+
+# 5. Test de Chow (ecuación 4)
+chow &lt;- function(f, d, corte) {
+  rss &lt;- function(x) deviance(lm(f, x))
+  sep &lt;- rss(filter(d, anio &lt; corte)) + rss(filter(d, anio &gt;= corte))
+  k &lt;- length(coef(lm(f, d))); gl &lt;- nrow(d) - 2 * k
+  F &lt;- ((rss(d) - sep) / k) / (sep / gl)
+  c(F = F, critico = qf(.95, k, gl), p = pf(F, k, gl, lower.tail = FALSE))
+}
+chow(g_total ~ g_pib, filter(datos, anio &gt;= 2001), 2010)
+chow(pct_pib ~ anio,  filter(datos, anio &gt;= 2000), 2010)</code></pre>
+<h2 id="nota">Nota</h2>
+<p>Este es un trabajo independiente. No representa la posición de la
+Universidad de Antioquia ni de las entidades citadas.</p>
+<h2 id="referencias">Referencias</h2>
+<p><strong>Datos</strong></p>
+<ul>
+<li>Banco de la República. <a
+href="https://banrep.gov.co/es/print/pdf/node/50257">Series IPC total
+nacional e inflación</a>.</li>
+<li>Banco Mundial. <a
+href="https://api.worldbank.org/v2/country/COL/indicator/NY.GDP.MKTP.CN?format=json&amp;per_page=100">GDP
+(current LCU), Colombia, NY.GDP.MKTP.CN</a>. Actualizado el 11 de
+noviembre de 2026.</li>
+<li>DIAN. <a
+href="https://www.dian.gov.co/dian/cifras/Paginas/EstadisticasRecaudo.aspx">Estadísticas
+de recaudo anual por tipo de impuesto, 1970-2026</a>. Fecha de corte: 26
+de noviembre de 2026.</li>
+</ul>
+<p><strong>Literatura</strong></p>
+<ul>
+<li>Chow, G. C. (1960). <a
+href="https://econometricsociety.org/publications/econometrica/1960/07/01/tests-equality-between-sets-coefficients-two-linear-regressions">Tests
+of Equality Between Sets of Coefficients in Two Linear Regressions</a>.
+<em>Econometrica</em>, 28(3), 591-605.</li>
+<li>Dudine, P. y Jalles, J. T. (2017). <a
+href="https://www.imf.org/en/Publications/WP/Issues/2017/01/20/How-Buoyant-is-the-Tax-System-New-Evidence-from-a-Large-Heterogeneous-Panel-44551">How
+Buoyant is the Tax System? New Evidence from a Large Heterogeneous
+Panel</a>. IMF Working Paper 17/4.</li>
+</ul>
+<p><strong>Prensa</strong></p>
+<ul>
+<li>El Colombiano. <a
+href="https://www.elcolombiano.com/negocios/cuanto-fue-el-pib-de-colombia-en-pesos-en-2025-EG33602701">¿Cuánto
+fue, en pesos, el PIB de Colombia en 2025?</a></li>
+<li>Dinero, reproducido por Accounter (22 de septiembre de 2010). <a
+href="https://accounter.co/noticias/actualidad/titulares/recaudo-de-impuestos-cae-ligeramente-en-enero-agosto">Recaudo
+de impuestos cae ligeramente en enero-agosto</a>.</li>
+<li>Infobae (7 de diciembre de 2024). <a
+href="https://www.infobae.com/colombia/2024/12/07/crisis-en-sectores-economicos-podria-seguir-hundiendo-las-metas-de-recaudo-fiscal-del-gobierno/">Crisis
+en sectores económicos podría seguir hundiendo las metas de
+recaudo</a>.</li>
+<li>La República (1 de junio de 2024). <a
+href="https://www.larepublica.co/economia/impuesto-de-renta-recaudo-en-abril-12-8-billones-menos-que-el-mismo-mes-de-2023-3872941">Impuesto
+de renta recaudó en abril $12,8 billones menos que el mismo mes de
+2023</a>.</li>
+<li>Portafolio. <a
+href="https://www.portafolio.co/negocios/empresas/ecopetrol-le-dejo-al-pais-el-equivalente-a-dos-reformas-tributarias-579229">Ecopetrol
+le dejó al país el equivalente a dos reformas tributarias</a>.</li>
+</ul>
+<p><strong>Cómo citar:</strong> Ospina Correa, J. P. (2026). <em>El
+recaudo tributario en Colombia, 1970-2025</em>. Documento de trabajo
+independiente, Medellín. <a
+href="https://juanpa0295-alt.github.io/recaudo-colombia/"
+class="uri">https://juanpa0295-alt.github.io/recaudo-colombia/</a></p>
+
+</main>
+</body>
+</html>
